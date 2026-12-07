@@ -55,7 +55,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}select{font:inherit;backgrou
 <div id="vig"></div>
 <div id="labs"></div>
 <div id="hud">
- <div id="radio"></div><div id="top"><span id="sc"></span><span id="tm"></span><button id="bp" title="Пауза (Пробел)">⏸</button><button id="bv" title="Камеры">🎥</button><button id="bf" title="Следить за самолётом">🎯</button><button id="bs" title="Звук">🔊</button><button id="bvo" title="Голос диспетчера">🗣</button><button id="bn" title="Мини-карта">🗺</button><button id="bm" title="Меню">☰</button></div>
+ <div id="radio"></div><div id="top"><span id="sc"></span><span id="tm"></span><button id="bp" title="Пауза (Пробел)">⏸</button><button id="bv" title="Камеры">🎥</button><button id="bf" title="Следить за самолётом">🎯</button><button id="bs" title="Звук">🔊</button><button id="bvo" title="Голос диспетчера: включить / выключить">🗣</button><button id="bn" title="Мини-карта">🗺</button><button id="bm" title="Меню">☰</button></div>
  <div id="camlist"></div>
  <div id="mmw"><div id="mmh"><span style="flex:1">⠿ карта</span><button id="mz1">＋</button><button id="mz2">－</button><button id="mz3">⌖</button></div><canvas id="mm"></canvas></div>
  <div id="bot"><div id="toast"></div>
@@ -4863,7 +4863,7 @@ $('#bt').onclick=()=>{const p=S&&S.sel;if(p&&['taxiOut','holdShort','lineup'].in
 $('#bw').onclick=()=>{const p=S&&S.sel;if(!p)return;p.wait=!p.wait;if(p.wait)p.clr=false;snd('radio');atc(p,p.wait?'hold position.':'continue taxi.',p.wait?'Holding position':'Continuing');toast(p.cs+(p.wait?': ждёт':': продолжает'))};
 $('#bf').onclick=()=>{if(S){S.follow=!S.follow;fbtn()}};$('#bx').onclick=()=>pickP(null);$('#bv').onclick=()=>{const l=$('#camlist');l.style.display=l.style.display==='flex'?'none':'flex'};$('#bc').onclick=()=>{if(S&&S.sel&&S.sel.cock){S.cockpit=!S.cockpit;if(S.cockpit){S.cv=0;S.lookY=S.lookP=0}$('#bc').textContent=S.cockpit?'↩ Обзор':'👁 Кабина'}};$('#bcv').onclick=()=>{if(!S||!S.cockpit)return;S.cv=((S.cv||0)+1)%CVN.length;S.lookY=S.lookP=0;toast('🎥 '+CVN[S.cv]+' — тяни, чтобы осмотреться')};
 $('#bn').onclick=()=>{if(S){S.mapOn=!S.mapOn;$('#mmw').style.display=S.mapOn?'block':'none';$('#bn').classList.toggle('off',!S.mapOn)}};
-$('#bvo').onclick=()=>{voiceOn=!voiceOn;LSS('atc_voice',voiceOn?'1':'0');$('#bvo').textContent=voiceOn?'🗣':'🤐';if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();toast(voiceOn?'Голос диспетчера включён':'Голос диспетчера выключен')};
+$('#bvo').onclick=()=>{voiceOn=!voiceOn;LSS('atc_voice2',voiceOn?'1':'0');$('#bvo').textContent=voiceOn?'🗣':'🤐';if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();toast(voiceOn?'Голос диспетчера включён':'Голос диспетчера выключен')};
 $('#bs').onclick=()=>{muted=!muted;if(AU)AU.m.gain.value=muted?0:.7;$('#bs').textContent=muted?'🔇':'🔊'};
 addEventListener('keydown',e=>{if(!S||S.demo||S.over||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;const k=e.key.toLowerCase();if(k===' '||k==='p'||k==='з'){e.preventDefault();$('#bp').click()}else if(k==='m'||k==='ь')$('#bn').click();else if(k==='v'||k==='м')$('#bv').click();else if(k==='f'||k==='а')$('#bf').click()});
 $('#bp').onclick=()=>{if(S&&!S.demo&&!S.over){S.paused=!S.paused;$('#bp').textContent=S.paused?'▶':'⏸'}};
@@ -5007,7 +5007,7 @@ const saveCode=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const 
 function saveHTML(){return`<h3>Сохранение прогресса</h3><p class="help">Прогресс хранится в браузере и пропадает при очистке данных. Сохрани код и вставь его на другом устройстве или после очистки.</p><div class="promo"><button id="sv-exp">Экспорт</button><button id="sv-imp">Импорт</button><button id="sv-rst">Сбросить прогресс</button></div><div class="promo"><input id="promo2" placeholder="Промокод"><button id="pgo2">ОК</button></div><textarea id="savebox" rows="3" placeholder="Здесь появится код сохранения. Для импорта вставь код сюда и нажми «Импорт»" style="width:100%;margin-top:6px;background:#13202f;color:var(--tx);border:1px solid #3a4a5c;border-radius:8px;padding:6px;font:12px monospace"></textarea><p class="help" id="svmsg"></p>`}
 const AIRL={AM:'Aeromexico',SU:'Aeroflot',LH:'Lufthansa',BA:'Speedbird',AF:'Air France',EK:'Emirates',QR:'Qatari'},DGW=['zero','one','two','three','four','five','six','seven','eight','niner'];
 const spkNum=n=>String(n).split('').map(d=>DGW[d]||d).join(' '),spkCs=cs=>(AIRL[cs.slice(0,2)]||cs.slice(0,2))+' '+spkNum(cs.slice(2)),spkRw=n=>n.replace(/[0-9]/g,d=>DGW[d]+' ').replace('L','left').replace('R','right').replace('C','center').trim(),spkGate=i=>'gate alpha '+spkNum(i+1);
-let voiceOn=LS('atc_voice','0')==='1',VB=0,VC=0,VOI=null;$('#bvo').textContent=voiceOn?'🗣':'🤐';
+let voiceOn=LS('atc_voice2','0')==='1',VB=0,VC=0,VOI=null;$('#bvo').textContent=voiceOn?'🗣':'🤐';
 const RAD=[],VR=a=>a[(Math.random()*a.length)|0],hsh=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h};
 try{speechSynthesis.onvoiceschanged=()=>{VOI=null}}catch(e){}
 function pickV(){if(VOI)return VOI;let all=[];try{all=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}const sc=v=>(/natural|online|neural/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/daniel|alex|guy|david|mark|george|james|ryan|male/i.test(v.name)?2:0)+(/en-(gb|us)/i.test(v.lang)?1:0);return VOI=all.sort((a,b)=>sc(b)-sc(a))}
