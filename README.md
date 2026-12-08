@@ -1,9 +1,19 @@
 # Диспетчер 3D
 
-Одна самодостаточная страница (`index.html`), сборка не нужна.
+Одна самодостаточная страница (`index.html`), сборка не нужна, моделям интернет не нужен.
 
-## Как получить ссылку (GitHub Pages)
-1. Создай репозиторий на github.com (Public).
-2. Add file → Upload files → перетащи `index.html`, `.nojekyll`, `README.md` → Commit.
-3. Settings → Pages → Source: Deploy from a branch → Branch: `main`, папка `/ (root)` → Save.
-4. Через 1–2 минуты ссылка: `https://ТВОЙ_ЛОГИН.github.io/НАЗВАНИЕ_РЕПО/`
+## Как опубликовать (GitHub Pages)
+1. Репозиторий `Air` → Add file → Upload files → перетащи все файлы из этой папки → Commit (одноимённые файлы заменятся).
+2. Settings → Pages → Source: Deploy from a branch → `main`, `/ (root)` → Save.
+3. Ссылка: https://lyova2009f.github.io/Air/
+
+## Firebase (счётчик игроков, статистика, рефералка)
+База: https://air1-34ac5-default-rtdb.europe-west1.firebasedatabase.app (уже вписана в `ANA_URL`).
+**Обязательно:** Firebase Console → Realtime Database → вкладка Rules → вставь содержимое `firebase-rules.json` → Publish.
+
+- Скрытая панель статистики: в меню 5 раз быстро нажми «Профиль» → код `1111`.
+- Рефералка: ссылка `…/Air/?ref=КОД` в «Профиле». Когда друг наберёт 200 ✈, пригласивший получает Airbus A380 (один раз).
+
+## Правила игры
+- Бесплатны 3 самолёта (A320, A318, 737-200), остальные за очки; A380 ещё и за приглашение друга.
+- На острове Лазурный снег не идёт.

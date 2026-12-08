@@ -1,0 +1,46 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['t','g'])",
+        "t": { ".validate": "newData.isNumber()" },
+        "g": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "stats": {
+      ".read": true,
+      "days": {
+        "$d": {
+          "$k": {
+            ".write": "($k == 'visits' || $k == 'shifts') && newData.exists()",
+            ".validate": "newData.isNumber()"
+          }
+        }
+      },
+      "hours": {
+        "$d": {
+          "$h": {
+            ".write": "newData.exists()",
+            ".validate": "newData.isNumber()"
+          }
+        }
+      }
+    },
+    "ref": {
+      "$inviter": {
+        ".read": true,
+        "$invitee": {
+          ".write": "newData.exists() && (!data.exists() || newData.child('ok').val() >= data.child('ok').val())",
+          ".validate": "newData.hasChild('ok')",
+          "ok": { ".validate": "newData.val() == 0 || newData.val() == 1" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}
