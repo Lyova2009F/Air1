@@ -5031,9 +5031,11 @@ function tugStep(p,dt){const T=p.tug,P=p.g.position;T.t+=dt;const y=p.g.rotation
  if(T.ph===3){if(T.t>1){(S.tgs=S.tgs||[]).push({g:T.g,sx:T.sx,sz:T.sz+4,t:0});p.tug=null;return false}return true}return false}
 function tugsUpd(dt){if(!S.tgs)return;S.tgs=S.tgs.filter(T=>{const P=T.g.position,dx=T.sx-P.x,dz=T.sz-P.z,d=Math.hypot(dx,dz);if(d<1){scene.remove(T.g);return false}T.t+=dt;T.g.rotation.y=lerpA(T.g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*3));if(T.t>.8){const q=Math.min(d,9*dt);P.x+=dx/d*q;P.z+=dz/d*q}return true})}
 function svcVeh(dt){S.gates.forEach((gt,gi)=>{const p=S.planes.find(q=>q.gate===gi&&q.state==='gate'&&q.svc&&!q.ready);
-  if(p&&!gt.sv){gt.sv={bag:{m:mkEq('belt',1),k:0},cat:{m:mkEq('cat',-1),k:0},cln:{m:mkEq('van',-1),k:0},brd:{m:mkBus(0xf2c230),k:0}};for(const id in gt.sv){gt.sv[id].m.visible=false;scene.add(gt.sv[id].m)}}
-  if(!gt.sv)return;const L=p?p.t.len*PL:30,pos={bag:[9,0],cat:[-9,.2],cln:[-9,-.3],brd:[13.5,-.32]};
-  for(const id in gt.sv){const v=gt.sv[id],t=p&&p.svc[id],want=t&&t.t>0&&t.d>0&&t.d<t.t&&!p.ev?1:0;v.k+=clamp(want-v.k,-dt/1.4,dt/1.4);const q=pos[id];v.m.visible=v.k>.02;v.m.position.set(gt.x+q[0],0,gt.z+q[1]*L-(1-v.k)*34);if(v.m.userData.lift)v.m.userData.lift.position.y=2.4+v.k*1.5}})}
+  if(!gt.sv){gt.sv={bag:{m:mkEq('belt',1),k:0},cat:{m:mkEq('cat',-1),k:0},cln:{m:mkEq('van',-1),k:0},brd:{m:mkBus(0xf2c230),k:0}};for(const id in gt.sv)scene.add(gt.sv[id].m)}
+  // рабочие места у самолёта и парковка у терминала (машины стоят на виду и подъезжают сами, а не появляются из воздуха)
+  const L=p?p.t.len*PL:30,pos={bag:[9,0],cat:[-9,.2],cln:[-9,-.3],brd:[13.5,-.32]},rest={bag:[19,21],cat:[-3,22],cln:[-20,3],brd:[20,14]};
+  for(const id in gt.sv){const v=gt.sv[id],t=p&&p.svc[id],want=t&&t.t>0&&t.d>0&&t.d<t.t&&!p.ev?1:0;v.k+=clamp(want-v.k,-dt/1.4,dt/1.4);if(p)v.L=L;const q=pos[id],r=rest[id],e=v.k*v.k*(3-2*v.k),wx=gt.x+q[0],wz=gt.z+q[1]*(v.L||30),rx=gt.x+r[0],rz=gt.z+r[1];
+   v.m.visible=true;v.m.position.set(rx+(wx-rx)*e,0,rz+(wz-rz)*e);if(v.m.userData.lift)v.m.userData.lift.position.y=2.4+v.k*1.5}})}
 
 $('#bx').onclick=()=>{const p=S&&S.sel;if(!p||p.state!=='gate'||p.ready||!p.svc)return;const cost=4+Math.round(p.t.seats/80),use=Math.min(S.mi,cost),rest=cost-use;if(miles()<rest)return toast('Не хватает миль: нужно ✈ '+cost);S.mi-=use;if(rest)LSS('atc_mi',miles()-rest);Object.values(p.svc).forEach(t=>{t.d=t.t});finishSvc(p,true);toast(p.cs+': экспресс‑обслуживание за ✈ '+cost)};
 $('#be').onclick=()=>{const p=S&&S.sel;if(!p||!p.ev)return;p.ev=null;p.evDone=1;if(!S.demo){S.score+=10;S.mi+=1;pop('✔ Проблема решена +10★ +1✈')}snd2('fix')};
@@ -5276,13 +5278,16 @@ function prepGlb(ti,sc){
 function mkGlbPlane(ti){const t=T[ti],G=GL[ti],g=new THREE.Group(),m=new THREE.Group();g.rotation.order='YXZ';m.scale.setScalar(PL);g.add(m);
  const o=G.obj.clone(true);m.add(o);const gn=[];o.traverse(n=>{if(/gear|tire|wheel/i.test(n.name||'')&&!/trigger|mrec|light/i.test(n.name||''))gn.push(n);if(n.isMesh)n.castShadow=t.s!=='DC10'});
  const gear={set visible(v){gn.forEach(n=>{n.visible=v})},get visible(){return true}};
+ // процедурные шасси для моделей без своих (как в ангаре): строим один раз на тип, дальше клонируем
+ if(![0,2,6].includes(ti)){if(!G.pg){const sc=new THREE.Scene(),pw=new THREE.Group();pw.add(G.obj.clone(true));pw.position.y=G.gm;sc.add(pw);pw.updateMatrixWorld(true);const gg=hvGear(sc,ti,G.len,G.half*2,G.maxY-G.minY,pw,0);sc.remove(gg);G.pg={g:gg,y:pw.position.y}}
+  const pg=G.pg.g.clone(true);pg.position.y=-G.pg.y;pg.traverse(n=>{if(n.isMesh)n.castShadow=t.s!=='DC10'});m.add(pg);gn.push(pg)}
  const LM=S.lm,sp=(mt,x,y,z,sz)=>{const q=new THREE.Sprite(mt);q.position.set(x,y,z);q.scale.set(sz,sz,1);return q},tL=G.tL||[-G.half,0,-G.len*.05],tR=G.tR||[G.half,0,-G.len*.05];
  const nav=new THREE.Group();nav.add(sp(LM.red,tL[0],tL[1],tL[2],1.5),sp(LM.green,tR[0],tR[1],tR[2],1.5));m.add(nav);
  const strobe=new THREE.Group();[tL,tR].forEach(q=>strobe.add(sp(LM.white,q[0],q[1],q[2],2.2)));strobe.add(sp(LM.white,0,G.maxY,-G.len*.42,2.2));m.add(strobe);
  const land=new THREE.Group();[-1,1].forEach(q=>land.add(sp(LM.land,q*G.half*.14,G.minY*.45,G.len*.12,3.2)));land.add(sp(LM.land,0,G.minY*.55,G.len*.3,3.2));land.visible=false;m.add(land);
  const beacon=sp(LM.red,0,G.maxY*.5,-G.len*.05,1.8);m.add(beacon);
  const fire=new THREE.Group();fire.position.set(G.half*.33,G.minY*.45,G.len*.04);fire.visible=false;[[.8,3.4,0xff4a10],[.5,2.6,0xffa020],[.28,1.8,0xfff2a0]].forEach(a=>{const c=new THREE.Mesh(new THREE.ConeGeometry(a[0],a[1],8),new THREE.MeshBasicMaterial({color:a[2],transparent:true,opacity:.92}));c.rotation.x=-Math.PI/2;c.position.z=-a[1]*.45;fire.add(c)});m.add(fire);
- const gnd=G.gm*PL,ring=new THREE.Mesh(new THREE.RingGeometry(t.len*PL*.75,t.len*PL*.85,28),new THREE.MeshBasicMaterial({color:0xff3b8b,side:2}));ring.rotation.x=-Math.PI/2;ring.position.y=-gnd+.2;ring.visible=false;ring.raycast=()=>{};g.add(ring);
+ const gnd=(G.pg&&![0,2,6].includes(ti)?G.pg.y:G.gm)*PL,ring=new THREE.Mesh(new THREE.RingGeometry(t.len*PL*.75,t.len*PL*.85,28),new THREE.MeshBasicMaterial({color:0xff3b8b,side:2}));ring.rotation.x=-Math.PI/2;ring.position.y=-gnd+.2;ring.visible=false;ring.raycast=()=>{};g.add(ring);
  const p={t,g,ring,gear,strobe,land,beacon,cock:[G.len*.035*PL,(G.len*.5+.8)*PL],props:[],gnd,fire,state:'hold',mult:1,rw:null,gate:null,v:0,timer:0,ready:false,wait:false,clr:false,path:[],push:0,cs:rnd(CS)+(100+Math.random()*899|0)};g.userData.p=p;scene.add(g);
  p.lab=document.createElement('div');p.lab.className='lab';$('#labs').appendChild(p.lab);p.lab.onpointerdown=e=>{e.stopPropagation();pickP(p)};S.planes.push(p);return p}
 
@@ -5341,14 +5346,32 @@ function camPlane(p){
  else{const az=ly,el=clamp(.3+lp,-.15,1.3),D=L*(S.orbZ||1.1);ex=D*Math.sin(az)*Math.cos(el);ey=D*Math.sin(el)+cy;ez=-D*Math.cos(az)*Math.cos(el);fov=55;dir.set(-ex,L*.03-ey,L*.08-ez).normalize()}
  sideFix(v===1||v===2?0:2);
  if(cam.fov!==fov||cam.near!==1.5){cam.fov=fov;cam.near=1.5;cam.updateProjectionMatrix()}
- p.g.updateMatrixWorld(true);_cv0.set(ex,ey,ez);p.g.localToWorld(_cv0);cam.position.copy(_cv0);
+ p.g.updateMatrixWorld(true);_cv0.set(ex,ey,ez);p.g.localToWorld(_cv0);if(v>3){solidScan();if(_cv0.y<1)_cv0.y=1;camPush(_cv0)}cam.position.copy(_cv0);
  _cm.lookAt(_cv2.set(0,0,0),dir,_up);_cq.setFromRotationMatrix(_cm);cam.quaternion.copy(p.g.quaternion).multiply(_cq);cam.updateMatrixWorld();
  CP.copy(cam.position);CT.copy(cam.position).add(_cv2.copy(dir).applyQuaternion(p.g.quaternion));S.blend=1;camKey='cockpit'}
+// ===== камера не проходит сквозь здания: коробки статичных построек собираются после постройки аэропорта
+const _kb=new THREE.Box3(),_kr=new THREE.Ray(),_kh=new THREE.Vector3(),_kd=new THREE.Vector3();
+function solidScan(){if(!S||S.solid||S.demo)return;const now=performance.now();
+ if(!S._sc0){if(!S._scS){S._scS=now;return}if(now-S._scS<500)return;const a=[];scene.updateMatrixWorld(true);
+  scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible)return;for(let q=o;q;q=q.parent)if(q.userData&&q.userData.p)return;
+   const b=new THREE.Box3().setFromObject(o),z=b.getSize(_kd);if(z.y<3||z.x>900||z.z>900||b.max.y<3||(z.x<1.5&&z.z<1.5))return;a.push([o,b])});
+  S._sc0=a;S._scT=now;return}
+ if(now-S._scT<1500)return;const out=[];S._sc0.forEach(([o,b])=>{if(!o.parent)return;_kb.setFromObject(o);if(_kb.equals(b))out.push(b.expandByScalar(.6))});S.solid=out;S._sc0=null}
+// камера может подходить к зданию вплотную, но не заходит внутрь: если позиция P оказалась внутри коробки — выталкиваем наружу.
+// Возвращает расстояние до ближайшей постройки (нужно, чтобы уменьшить near и стена не «резалась» вблизи).
+function camPush(P){if(!S||!S.solid||!S.solid.length)return 1e9;let dm=1e9;
+ for(let it=0;it<2;it++){let moved=false;
+  for(const b of S.solid){if(!b.containsPoint(P))continue;
+   const a=[P.x-b.min.x,b.max.x-P.x,P.z-b.min.z,b.max.z-P.z,b.max.y-P.y];let m=0;for(let k=1;k<5;k++)if(a[k]<a[m])m=k;
+   if(m===0)P.x=b.min.x-.02;else if(m===1)P.x=b.max.x+.02;else if(m===2)P.z=b.min.z-.02;else if(m===3)P.z=b.max.z+.02;else P.y=b.max.y+.02;moved=true}
+  if(!moved)break}
+ for(const b of S.solid){const d=b.distanceToPoint(P);if(d<dm)dm=d}return dm}
 function camNormal(dt){const mode=S.camSel||0;let fov=50,near;
  if(mode===0||!S.cams||!S.cams[mode]){_cp.set(CAM.x+CAM.d*Math.sin(CAM.ph)*Math.sin(CAM.th),CAM.y+CAM.d*Math.cos(CAM.ph),CAM.z+CAM.d*Math.sin(CAM.ph)*Math.cos(CAM.th));_ct.set(CAM.x,CAM.y,CAM.z);near=clamp(CAM.d*.08,3,90)}
  else{const c=S.cams[mode];c.f(_cp,_ct);fov=c.fov||55;near=c.near||3}
  const key=mode+(S.cine?'c':'');if(key!==camKey){camKey=key;S.blend=1}
  if(!camInit||!(S.blend>0)){CP.copy(_cp);CT.copy(_ct);camInit=true}else{S.blend-=dt;const k=1-Math.exp(-dt*4.5);CP.lerp(_cp,k);CT.lerp(_ct,k)}
+ solidScan();if(CP.y<1.5)CP.y=1.5;if(mode===0){const dm=camPush(CP);if(dm<near*3)near=Math.max(.4,Math.min(near,dm*.6))}
  if(cam.fov!==fov||Math.abs(cam.near-near)>.4){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
  cam.position.copy(CP);cam.lookAt(CT);cam.updateMatrixWorld()}
 function cineUpd(dt){const p=S.sel;if(S.cine&&p&&!S.cockpit&&!S.demo){S.follow=true;CAM.y+=(p.g.position.y-CAM.y)*Math.min(1,dt*3);if(S.cineT>0){S.cineT-=dt;CAM.d+=(S.cineD-CAM.d)*Math.min(1,dt*2.5);CAM.ph+=(.95-CAM.ph)*Math.min(1,dt*2.5)}if(performance.now()-lastDrag>1500)CAM.th+=dt*.22}else CAM.y+=(0-CAM.y)*Math.min(1,dt*3)}
@@ -5564,19 +5587,29 @@ function tutDone(win){LSS('atc_tut','1');const c=$('#coach');if(c)c.style.displa
 function coachUpd(){const c0=$('#coach');if(S.demo||LS('atc_tut','')!=='coach'){if(c0&&c0.style.display!=='none'){c0.style.display='none';document.querySelectorAll('.coachp').forEach(e=>e.classList.remove('coachp'))}return}
  const now=performance.now();if(now-(coachUpd.t||0)<300)return;coachUpd.t=now;
  if(!S._coach){S._coach=1;const n=(+LS('atc_tutn','0')||0)+1;LSS('atc_tutn',String(n));if(n>3){tutDone(false);return}}
- if(S.moved>=2){tutDone(true);return}
+ // обучение идёт по шагам: 1) посадить самолёт, 2) выпустить самолёт. Шаг засчитывается один раз и назад не откатывается
+ if(!S.tA&&S.planes.some(q=>q.state==='roll'||q.state==='taxiIn'))S.tA=1;
+ if(!S.tB&&S.planes.some(q=>q.state==='takeoff'))S.tB=1;
+ if(S.tA&&S.tB){tutDone(true);return}
  let c=c0;if(!c){c=document.createElement('div');c.id='coach';document.body.appendChild(c);c.addEventListener('click',e=>{if(e.target.closest('button'))tutDone(false)})}
- const p=S.sel,st=p?p.state:'';let tx,pl=[];
- if(!p){const a=S.planes.find(q=>q.state==='hold')||S.planes.find(q=>q.state==='gate'&&q.ready);tx=a?`👆 Нажми на самолёт <b>${a.cs}</b> (его метка на экране или точка на мини-карте)`:'👆 Нажми на любой самолёт (метка с позывным или точка на мини-карте)'}
- else if(st==='hold'){tx='🛬 Выбери полосу для посадки — кнопка <b>«Посадка …»</b> внизу';pl=['#rws button']}
- else if(st==='toFAF'||st==='final'){tx='✅ Самолёт заходит на посадку. Если полоса занята — <b>«На круг»</b>';pl=['#ga']}
- else if(st==='roll'||st==='taxiIn'){tx='🚖 Самолёт сам доедет до гейта. Нажми на другой самолёт или подожди'}
- else if(st==='gate'&&!p.ready){tx='🧰 Идёт обслуживание — подожди, либо <b>«⚡ Экспресс»</b> за мили ✈';pl=['#bx']}
- else if(st==='gate'&&p.ready){tx='🛫 Готов к вылету — выбери <b>«Рулить на …»</b>';pl=['#rws button']}
- else if(st==='taxiOut'){tx='🚖 Самолёт рулит к полосе — дождись остановки перед ней'}
- else if(st==='holdShort'){tx='⏸ Нажми <b>«К полосе»</b>, затем «Взлёт» — но только если полоса свободна';pl=['#bl']}
- else if(st==='lineup'){tx='🚀 Нажми <b>«Взлёт»</b> — полоса должна быть свободна!';pl=['#bt']}
- else tx='👍 Отлично! Выбери следующий самолёт';
+ const p=S.sel,st=p?p.state:'',H=S.tA?'<b>Шаг 2 из 2 · вылет.</b> ':'<b>Шаг 1 из 2 · посадка.</b> ',fd=(...a)=>S.planes.find(q=>a.includes(q.state));let tx,pl=[];
+ if(!S.tA){
+  const f=fd('toFAF','final'),h=fd('hold');
+  if(p&&st==='hold'){tx='🛬 Теперь выбери полосу — кнопка <b>«Посадка …»</b> внизу';pl=['#rws button']}
+  else if(f)tx=`✅ <b>${f.cs}</b> заходит на посадку и сядет сам — ничего не нажимай, просто подожди`;
+  else if(h)tx=`👆 Нажми на самолёт <b>${h.cs}</b> в воздухе (метка с позывным или точка на мини-карте)`;
+  else tx='⏳ Подожди — скоро прилетит самолёт'}
+ else{
+  const r=fd('holdShort','lineup'),t=fd('taxiOut'),g=S.planes.find(q=>q.state==='gate'&&q.ready);
+  if(p&&st==='lineup'){tx='🚀 Нажми <b>«Взлёт»</b>';pl=['#bt']}
+  else if(p&&st==='holdShort'){tx='⏸ Самолёт у полосы — нажми <b>«Взлёт»</b> (или сначала «К полосе»)';pl=['#bt','#bl']}
+  else if(p&&st==='gate'&&p.ready){tx='🛫 Выбери полосу для вылета — кнопка <b>«Рулить на …»</b>';pl=['#rws button']}
+  else if(r)tx=`👆 Нажми на самолёт <b>${r.cs}</b> — он ждёт у полосы разрешения на взлёт`;
+  else if(t)tx=`🚖 <b>${t.cs}</b> рулит к полосе — подожди, пока он остановится перед ней`;
+  else if(g)tx=`👆 Нажми на самолёт <b>${g.cs}</b> у гейта — он готов к вылету`;
+  else if(p&&st==='gate'){tx='🧰 Идёт обслуживание — подожди, пока самолёт будет готов (или <b>«⚡ Экспресс»</b> за мили ✈)';pl=['#bx']}
+  else tx='🧰 Самолёт заруливает к гейту и обслуживается — подожди, пока он будет готов к вылету'}
+ tx=H+tx;
  c.style.display='flex';c.innerHTML=`<span>${tx}</span><button title="Отключить подсказки">✕</button>`;
  document.querySelectorAll('.coachp').forEach(e=>e.classList.remove('coachp'));pl.forEach(q=>document.querySelectorAll(q).forEach(e=>{if(!e.hidden)e.classList.add('coachp')}))}
 setTimeout(()=>{try{if(LS('atc_tut','')===''&&tot()===0)tutShow(0)}catch(e){}},700);
